@@ -336,7 +336,8 @@ input[type=number]{-moz-appearance:textfield}
       <button class="btn-confirm" onclick="checkAdmin()">확인</button>
     </div>
     <div id="admin-input-section" style="display:none">
-      <!-- 세트수 설정 -->
+      <!-- 세트수 설정 (관리자 화면에서 숨김) -->
+      <div style="display:none">
       <div style="background:#F0FBF7;border-radius:10px;padding:10px 14px;margin-bottom:14px">
         <div style="font-size:13px;font-weight:600;color:#0F6E56;margin-bottom:8px">⚙️ 세트수 설정</div>
         <div style="display:flex;align-items:center;justify-content:space-between">
@@ -351,6 +352,7 @@ input[type=number]{-moz-appearance:textfield}
           </div>
         </div>
         <button onclick="saveSetCount()" style="width:100%;margin-top:10px;padding:8px;border-radius:8px;border:none;background:#1D9E75;color:#fff;font-size:13px;font-weight:600;cursor:pointer">세트수 저장</button>
+      </div>
       </div>
 
       <!-- 저녁미션 온/오프 설정 -->
@@ -368,7 +370,7 @@ input[type=number]{-moz-appearance:textfield}
           </label>
         </div>
       </div>
-      <div style="font-size:13px;color:#666;margin-bottom:14px">슬롯별 현재 완료 건수를 입력하세요</div>
+      <div style="display:none">슬롯별 현재 완료 건수를 입력하세요</div>
 
       <!-- 배민 운행자료 업로드 자동입력 -->
       <div style="background:#EEF5FF;border-radius:10px;padding:10px 14px;margin-bottom:14px;border:1px solid #CFE3FF">
@@ -400,10 +402,12 @@ input[type=number]{-moz-appearance:textfield}
         <div id="compliance-review-list" style="margin-top:8px"></div>
       </div>
 
-      <div id="admin-slot-inputs"></div>
+      <div id="admin-slot-inputs" style="display:none"></div>
       <button class="btn-save" onclick="submitAdmin()">저장하기</button>
       <div style="height:1px;background:#f0f0f0;margin:14px 0"></div>
       <div style="height:1px;background:#f0f0f0;margin:14px 0"></div>
+      <!-- 오늘의 행운 추첨 (관리자 화면에서 숨김) -->
+      <div style="display:none">
       <div style="font-size:13px;color:#666;margin-bottom:8px;font-weight:500">🎰 오늘의 행운 추첨</div>
       <div style="background:#FFF7ED;border-radius:10px;padding:8px 14px;margin-bottom:8px">
         <div style="font-size:12px;color:#9A5B13;font-weight:600;margin-bottom:6px">당첨 상품</div>
@@ -471,6 +475,22 @@ input[type=number]{-moz-appearance:textfield}
         style="width:100%;padding:9px;border-radius:10px;border:1px solid #ddd;background:#f5f5f5;color:#aaa;font-size:12px;font-weight:500;cursor:pointer;margin-bottom:14px">
         🔄 추첨 데이터 초기화 (테스트용)
       </button>
+      </div>
+
+      <!-- 📅 하루 30건 이상 완료 일수 (관리자 전용: 주별/월별) -->
+      <div id="admin-30-card" style="background:#F0FBF7;border:1px solid #9FE1CB;border-radius:10px;padding:10px 12px;margin-bottom:14px">
+        <div style="font-size:13px;font-weight:700;color:#0F6E56;margin-bottom:8px">📅 하루 <input type="number" id="a30-min" value="30" min="1" style="width:46px;padding:2px 4px;border-radius:6px;border:1px solid #9FE1CB;font-size:13px;font-weight:700;text-align:center;font-family:inherit" onchange="renderAdmin30()">건 이상 완료한 일수</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <button id="a30-btn-week" onclick="setAdmin30Mode('week')" style="flex:1;padding:7px;border-radius:8px;border:1px solid #1D9E75;background:#1D9E75;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">주별</button>
+          <button id="a30-btn-month" onclick="setAdmin30Mode('month')" style="flex:1;padding:7px;border-radius:8px;border:1px solid #1D9E75;background:#fff;color:#1D9E75;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">월별</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <button onclick="moveAdmin30(-1)" style="background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit">◀</button>
+          <span style="font-size:13px;font-weight:700;color:#0F6E56;text-align:center" id="a30-label">-</span>
+          <button onclick="moveAdmin30(1)" style="background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit">▶</button>
+        </div>
+        <div id="a30-body"></div>
+      </div>
       <div style="font-size:13px;color:#666;margin-bottom:8px;font-weight:500">📢 기사님 공지 등록</div>
       <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px" id="notice-presets"></div>
       <textarea id="notice-input" placeholder="공지 내용을 입력하세요" 
@@ -2210,6 +2230,7 @@ function showAdmin(){
   renderSettlementFileSlots();
   populateSurpriseMissionSelects();
   renderSurpriseMissionList();
+  renderAdmin30();
   renderNoticePresets();
   loadLotteryConfigForAdmin();
   populateLotteryScheduleUI();
@@ -5670,6 +5691,123 @@ function renderBonusRoster(){
   });
 }
 
+
+// ── 관리자 전용: 하루 N건(기본 30건) 이상 완료한 일수 (주별 / 월별) ──────────
+// 게시된 주간 정산(settlement/주키) 안의 요일별 인정건수(오전 9시~24시)를 사용합니다.
+let admin30Mode = 'week';
+let admin30WeekOffset = 0;
+let admin30MonthOffset = 0;
+const ADMIN30_DAY_LABELS = ['수요일','목요일','금요일','토요일','일요일','월요일','화요일'];
+function setAdmin30Mode(m){
+  admin30Mode = m;
+  const w = document.getElementById('a30-btn-week'), mo = document.getElementById('a30-btn-month');
+  if(w && mo){
+    w.style.background = m==='week' ? '#1D9E75' : '#fff'; w.style.color = m==='week' ? '#fff' : '#1D9E75';
+    mo.style.background = m==='month' ? '#1D9E75' : '#fff'; mo.style.color = m==='month' ? '#fff' : '#1D9E75';
+  }
+  renderAdmin30();
+}
+function moveAdmin30(delta){
+  if(admin30Mode==='week'){ if(admin30WeekOffset+delta<=0) admin30WeekOffset += delta; }
+  else { if(admin30MonthOffset+delta<=0) admin30MonthOffset += delta; }
+  renderAdmin30();
+}
+function admin30Min(){
+  const el = document.getElementById('a30-min');
+  const v = el ? parseInt(el.value) : 30;
+  return (v>0) ? v : 30;
+}
+function admin30DateStr(weekKey, idx){
+  const d = new Date(weekKey+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+idx);
+  return d.toISOString().slice(0,10);
+}
+function admin30Wed(dateStr){
+  const d = new Date(dateStr+'T00:00:00Z');
+  const dow = d.getUTCDay(); const toWed = dow>=3 ? dow-3 : dow+4;
+  d.setUTCDate(d.getUTCDate()-toWed);
+  return d.toISOString().slice(0,10);
+}
+function admin30Chips(dates){
+  return dates.map(x=>`<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 8px;border-radius:12px;font-size:11.5px;background:#1D9E75;color:#fff;font-weight:700">${x.label} ${x.n}건</span>`).join('') || '<span style="color:#aaa;font-size:11px">해당 없음</span>';
+}
+function renderAdmin30(){
+  const bodyEl = document.getElementById('a30-body'), labelEl = document.getElementById('a30-label');
+  if(!bodyEl || !labelEl) return;
+  const MIN = admin30Min();
+  bodyEl.innerHTML = '<div style="text-align:center;color:#aaa;font-size:12px;padding:12px">불러오는 중...</div>';
+
+  let weekKeys = [], inRange, title;
+  if(admin30Mode==='week'){
+    const info = getSettlementWeekInfo(admin30WeekOffset);
+    weekKeys = [info.weekKey];
+    inRange = () => true;
+    title = (admin30WeekOffset===0 ? '이번 주' : admin30WeekOffset===-1 ? '지난 주' : Math.abs(admin30WeekOffset)+'주 전') + ' · ' + info.rangeLabel;
+  } else {
+    const k = toKST(new Date());
+    const base = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth()+admin30MonthOffset, 1));
+    const y = base.getUTCFullYear(), m = base.getUTCMonth()+1;
+    const prefix = y+'-'+String(m).padStart(2,'0');
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const set = {};
+    for(let d=1; d<=last; d++) set[admin30Wed(prefix+'-'+String(d).padStart(2,'0'))] = 1;
+    weekKeys = Object.keys(set).sort();
+    inRange = ds => ds.indexOf(prefix)===0;
+    title = y+'년 '+m+'월';
+  }
+  labelEl.textContent = title;
+
+  Promise.all(weekKeys.map(wk=>db.ref('settlement/'+wk).once('value').then(s=>({wk, data:s.val()})).catch(()=>({wk,data:null}))))
+  .then(results=>{
+    const map = {}; let weeksWithData = 0;
+    results.forEach(({wk,data})=>{
+      if(!data || !data.riders) return;
+      weeksWithData++;
+      Object.values(data.riders).forEach(r=>{
+        if(!r) return;
+        const key = r.id || ('name:'+r.name);
+        const bd = Array.isArray(r.breakdown) ? r.breakdown : [];
+        bd.forEach(b=>{
+          const idx = ADMIN30_DAY_LABELS.indexOf(b.dayLabel);
+          if(idx<0) return;
+          const ds = admin30DateStr(wk, idx);
+          if(!inRange(ds)) return;
+          const n = b.recognized||0;
+          if(!map[key]) map[key] = { id:r.id||'', name:r.name||'', days:[], total:0 };
+          if(n>=MIN){
+            const p = ds.split('-');
+            map[key].days.push({ label: parseInt(p[1])+'/'+parseInt(p[2]), n });
+          }
+        });
+      });
+    });
+    const list = Object.values(map).filter(x=>x.days.length>0).sort((a,b)=>b.days.length-a.days.length || a.name.localeCompare(b.name,'ko'));
+    if(weeksWithData===0){
+      bodyEl.innerHTML = '<div style="text-align:center;color:#aaa;font-size:12px;padding:14px">이 기간에 게시된 정산 자료가 없어요</div>';
+      return;
+    }
+    if(list.length===0){
+      bodyEl.innerHTML = `<div style="text-align:center;color:#aaa;font-size:12px;padding:14px">하루 ${MIN}건 이상 완료한 기사님이 없어요</div>`;
+      return;
+    }
+    const totalDays = list.reduce((s,x)=>s+x.days.length,0);
+    const rows = list.map((x,i)=>`
+      <tr onclick="(function(){var e=document.getElementById('a30-d-${i}');e.style.display=e.style.display==='none'?'table-row':'none';})()" style="cursor:pointer">
+        <td style="padding:7px 4px;text-align:center;color:#999">${i+1}</td>
+        <td style="padding:7px 4px;font-weight:700">${x.name}</td>
+        <td style="padding:7px 4px;font-family:monospace;font-size:11.5px;color:#666">${x.id||'-'}</td>
+        <td style="padding:7px 6px;text-align:right;font-weight:800;color:#1D9E75;font-size:14px">${x.days.length}일</td>
+      </tr>
+      <tr id="a30-d-${i}" style="display:none"><td colspan="4" style="padding:4px 8px 8px;background:#fff;border-bottom:1px solid #e3efe9">${admin30Chips(x.days)}</td></tr>`).join('');
+    const th = 'padding:7px 4px;font-size:11px;font-weight:700;color:#fff;background:#1D9E75';
+    bodyEl.innerHTML = `
+      <div style="font-size:11px;color:#777;margin-bottom:6px">인정건수(오전 9시~24시) 기준 · 기사님 줄을 누르면 해당 날짜가 보여요</div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px;background:#fff">
+        <thead><tr><th style="${th};border-radius:6px 0 0 0">No</th><th style="${th};text-align:left">이름</th><th style="${th};text-align:left">아이디</th><th style="${th};text-align:right;border-radius:0 6px 0 0">${MIN}건↑ 일수</th></tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr style="border-top:2px solid #1D9E75;font-weight:800"><td colspan="3" style="padding:8px 4px">합계 (${list.length}명)</td><td style="padding:8px 6px;text-align:right">${totalDays}일</td></tr></tfoot>
+      </table></div>`;
+  });
+}
 // 탭 전환
 // 탭 전환
 function switchTab(name,btn){
