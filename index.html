@@ -336,6 +336,40 @@ input[type=number]{-moz-appearance:textfield}
       <button class="btn-confirm" onclick="checkAdmin()">확인</button>
     </div>
     <div id="admin-input-section" style="display:none">
+      <!-- 📅 하루 30건 이상 완료 일수 (관리자 전용: 주별/월별) -->
+      <div id="admin-30-card" style="background:#F0FBF7;border:1px solid #9FE1CB;border-radius:10px;padding:10px 12px;margin-bottom:14px">
+        <div style="font-size:13px;font-weight:700;color:#0F6E56;margin-bottom:8px">📅 하루 <input type="number" id="a30-min" value="30" min="1" style="width:46px;padding:2px 4px;border-radius:6px;border:1px solid #9FE1CB;font-size:13px;font-weight:700;text-align:center;font-family:inherit" onchange="renderAdmin30()">건 이상 완료한 일수</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <button id="a30-btn-week" onclick="setAdmin30Mode('week')" style="flex:1;padding:7px;border-radius:8px;border:1px solid #1D9E75;background:#1D9E75;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">주별</button>
+          <button id="a30-btn-month" onclick="setAdmin30Mode('month')" style="flex:1;padding:7px;border-radius:8px;border:1px solid #1D9E75;background:#fff;color:#1D9E75;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">월별</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <button onclick="moveAdmin30(-1)" style="background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit">◀</button>
+          <span style="font-size:13px;font-weight:700;color:#0F6E56;text-align:center" id="a30-label">-</span>
+          <button onclick="moveAdmin30(1)" style="background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit">▶</button>
+        </div>
+        <div id="a30-body"></div>
+      </div>
+
+      <div style="font-size:13px;color:#666;margin-bottom:8px;font-weight:600">📊 주간 보너스 정산 (기사님 전체)</div>
+      <div style="background:#FFF7ED;border-radius:10px;padding:10px 14px;margin-bottom:10px;border:1px solid #FED7AA">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <button onclick="changeSettlementAdminWeek(-1)" style="background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit">◀</button>
+          <span style="font-size:13px;font-weight:600;color:#9A5B13" id="settlement-admin-week-label">이번 주</span>
+          <button onclick="changeSettlementAdminWeek(1)" style="background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit">▶</button>
+        </div>
+        <div id="settlement-file-slots" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
+        <button onclick="calcSettlement()" style="width:100%;padding:10px;border-radius:8px;border:none;background:#EA8C1E;color:#fff;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:6px">
+          🧮 정산 계산하기
+        </button>
+        <div id="settlement-admin-status" style="font-size:11px;color:#888;margin-bottom:8px"></div>
+        <div id="settlement-admin-preview"></div>
+        <button onclick="publishSettlement()" id="settlement-publish-btn" style="width:100%;padding:11px;border-radius:8px;border:none;background:#1D9E75;color:#fff;font-size:14px;font-weight:700;cursor:pointer;display:none">
+          ✅ 게시하기 (기사님들에게 공개)
+        </button>
+      </div>
+
+      <div style="height:1px;background:#f0f0f0;margin:6px 0 14px"></div>
       <!-- 세트수 설정 (관리자 화면에서 숨김) -->
       <div style="display:none">
       <div style="background:#F0FBF7;border-radius:10px;padding:10px 14px;margin-bottom:14px">
@@ -355,6 +389,7 @@ input[type=number]{-moz-appearance:textfield}
       </div>
       </div>
 
+      <div style="display:none">
       <!-- 저녁미션 온/오프 설정 -->
       <div style="background:#FFF7ED;border-radius:10px;padding:10px 14px;margin-bottom:14px">
         <div style="font-size:13px;font-weight:600;color:#9A5B13;margin-bottom:8px">🌆 저녁미션(17~21:59, 90건+2만원) 표시 설정</div>
@@ -370,8 +405,11 @@ input[type=number]{-moz-appearance:textfield}
           </label>
         </div>
       </div>
+      </div>
+
       <div style="display:none">슬롯별 현재 완료 건수를 입력하세요</div>
 
+      <div style="display:none">
       <!-- 배민 운행자료 업로드 자동입력 -->
       <div style="background:#EEF5FF;border-radius:10px;padding:10px 14px;margin-bottom:14px;border:1px solid #CFE3FF">
         <div style="font-size:12px;font-weight:600;color:#2A5CA8;margin-bottom:6px">📄 배민 운행자료(.docx) 업로드해서 자동 입력</div>
@@ -383,6 +421,7 @@ input[type=number]{-moz-appearance:textfield}
         <div id="slot-file-status" style="font-size:11px;color:#888;margin-top:6px"></div>
         <div style="font-size:10px;color:#9DBEEA;margin-top:6px">💡 기사님이 100명 넘어 페이지가 나뉘면, 1페이지 올린 후 이어서 2페이지도 같은 방식으로 올려주세요 (자동으로 합산됩니다)</div>
         <button onclick="resetSlotPages()" style="margin-top:6px;padding:5px 10px;border-radius:6px;border:1px solid #ddd;background:#fff;color:#aaa;font-size:11px;cursor:pointer">🔄 처음부터 다시 (잘못 올렸을 때)</button>
+      </div>
       </div>
 
       <!-- 오늘 기사님별 수락률 (수락률 높은순 정렬) -->
@@ -403,7 +442,7 @@ input[type=number]{-moz-appearance:textfield}
       </div>
 
       <div id="admin-slot-inputs" style="display:none"></div>
-      <button class="btn-save" onclick="submitAdmin()">저장하기</button>
+      <button class="btn-save" onclick="submitAdmin()" style="display:none">저장하기</button>
       <div style="height:1px;background:#f0f0f0;margin:14px 0"></div>
       <div style="height:1px;background:#f0f0f0;margin:14px 0"></div>
       <!-- 오늘의 행운 추첨 (관리자 화면에서 숨김) -->
@@ -477,20 +516,6 @@ input[type=number]{-moz-appearance:textfield}
       </button>
       </div>
 
-      <!-- 📅 하루 30건 이상 완료 일수 (관리자 전용: 주별/월별) -->
-      <div id="admin-30-card" style="background:#F0FBF7;border:1px solid #9FE1CB;border-radius:10px;padding:10px 12px;margin-bottom:14px">
-        <div style="font-size:13px;font-weight:700;color:#0F6E56;margin-bottom:8px">📅 하루 <input type="number" id="a30-min" value="30" min="1" style="width:46px;padding:2px 4px;border-radius:6px;border:1px solid #9FE1CB;font-size:13px;font-weight:700;text-align:center;font-family:inherit" onchange="renderAdmin30()">건 이상 완료한 일수</div>
-        <div style="display:flex;gap:6px;margin-bottom:8px">
-          <button id="a30-btn-week" onclick="setAdmin30Mode('week')" style="flex:1;padding:7px;border-radius:8px;border:1px solid #1D9E75;background:#1D9E75;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">주별</button>
-          <button id="a30-btn-month" onclick="setAdmin30Mode('month')" style="flex:1;padding:7px;border-radius:8px;border:1px solid #1D9E75;background:#fff;color:#1D9E75;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">월별</button>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-          <button onclick="moveAdmin30(-1)" style="background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit">◀</button>
-          <span style="font-size:13px;font-weight:700;color:#0F6E56;text-align:center" id="a30-label">-</span>
-          <button onclick="moveAdmin30(1)" style="background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit">▶</button>
-        </div>
-        <div id="a30-body"></div>
-      </div>
       <div style="font-size:13px;color:#666;margin-bottom:8px;font-weight:500">📢 기사님 공지 등록</div>
       <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px" id="notice-presets"></div>
       <textarea id="notice-input" placeholder="공지 내용을 입력하세요" 
@@ -515,23 +540,6 @@ input[type=number]{-moz-appearance:textfield}
         </div>
       </div>
 
-      <div style="font-size:13px;color:#666;margin-bottom:8px;font-weight:600">📊 주간 보너스 정산 (기사님 전체)</div>
-      <div style="background:#FFF7ED;border-radius:10px;padding:10px 14px;margin-bottom:10px;border:1px solid #FED7AA">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-          <button onclick="changeSettlementAdminWeek(-1)" style="background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit">◀</button>
-          <span style="font-size:13px;font-weight:600;color:#9A5B13" id="settlement-admin-week-label">이번 주</span>
-          <button onclick="changeSettlementAdminWeek(1)" style="background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit">▶</button>
-        </div>
-        <div id="settlement-file-slots" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
-        <button onclick="calcSettlement()" style="width:100%;padding:10px;border-radius:8px;border:none;background:#EA8C1E;color:#fff;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:6px">
-          🧮 정산 계산하기
-        </button>
-        <div id="settlement-admin-status" style="font-size:11px;color:#888;margin-bottom:8px"></div>
-        <div id="settlement-admin-preview"></div>
-        <button onclick="publishSettlement()" id="settlement-publish-btn" style="width:100%;padding:11px;border-radius:8px;border:none;background:#1D9E75;color:#fff;font-size:14px;font-weight:700;cursor:pointer;display:none">
-          ✅ 게시하기 (기사님들에게 공개)
-        </button>
-      </div>
 
       <div style="height:1px;background:#f0f0f0;margin:14px 0"></div>
       <button class="btn-reset" onclick="closeAdmin()">닫기</button>
